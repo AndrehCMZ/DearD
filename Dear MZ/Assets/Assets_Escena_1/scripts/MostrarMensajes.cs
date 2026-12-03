@@ -8,9 +8,11 @@ public class MostrarMensajes : MonoBehaviour
     [SerializeField] private TMP_Text texto;
 
     private Coroutine avisoActual;
+    private Vector2 posicionBase;
 
     private void Awake()
     {
+        posicionBase = texto.rectTransform.anchoredPosition;
         texto.alpha = 0f;
     }
 
@@ -23,7 +25,8 @@ public class MostrarMensajes : MonoBehaviour
         }
 
         texto.alpha = 0f;
-        avisoActual = StartCoroutine(Reproducir(aviso, indicacion, indicacionCompletada));
+        avisoActual = StartCoroutine(
+            Reproducir(aviso, indicacion, indicacionCompletada));
     }
 
     private IEnumerator Reproducir(string aviso, string indicacion,
@@ -55,14 +58,24 @@ public class MostrarMensajes : MonoBehaviour
     private IEnumerator Fundir(float destino)
     {
         const float duracion = 0.25f;
-        float inicio = texto.alpha;
+        float alphaInicial = texto.alpha;
+        bool apareciendo = destino > alphaInicial;
+
+        Vector2 posicionInicial = apareciendo
+            ? posicionBase + Vector2.down * 10f
+            : posicionBase;
 
         for (float tiempo = 0f; tiempo < duracion; tiempo += Time.deltaTime)
         {
-            texto.alpha = Mathf.Lerp(inicio, destino, tiempo / duracion);
+            float avance = Mathf.SmoothStep(0f, 1f, tiempo / duracion);
+            texto.alpha = Mathf.Lerp(alphaInicial, destino, avance);
+            texto.rectTransform.anchoredPosition =
+                Vector2.Lerp(posicionInicial, posicionBase, avance);
+
             yield return null;
         }
 
         texto.alpha = destino;
+        texto.rectTransform.anchoredPosition = posicionBase;
     }
 }

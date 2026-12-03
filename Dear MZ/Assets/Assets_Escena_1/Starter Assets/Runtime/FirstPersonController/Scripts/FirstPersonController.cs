@@ -56,6 +56,7 @@ namespace StarterAssets
 
 		// player
 		private float _speed;
+		private bool puedeCorrer = false;
 		private float _rotationVelocity;
 		private float _verticalVelocity;
 		private float _terminalVelocity = 53.0f;
@@ -129,6 +130,30 @@ namespace StarterAssets
 			Grounded = Physics.CheckSphere(spherePosition, GroundedRadius, GroundLayers, QueryTriggerInteraction.Ignore);
 		}
 
+		public void MirarEnDireccion(Vector3 direccion)
+{
+    if (direccion.sqrMagnitude < 0.0001f)
+    {
+        return;
+    }
+
+    Vector3 horizontal = Vector3.ProjectOnPlane(direccion, Vector3.up);
+
+    if (horizontal.sqrMagnitude > 0.0001f)
+    {
+        transform.rotation = Quaternion.LookRotation(horizontal, Vector3.up);
+    }
+
+    float inclinacion = Mathf.Atan2(-direccion.y, horizontal.magnitude)
+        * Mathf.Rad2Deg;
+
+    _cinemachineTargetPitch = Mathf.Clamp(inclinacion, BottomClamp, TopClamp);
+    _rotationVelocity = 0f;
+
+    CinemachineCameraTarget.transform.localRotation =
+        Quaternion.Euler(_cinemachineTargetPitch, 0f, 0f);
+}
+
 		private void CameraRotation()
 		{
 			// if there is an input
@@ -151,10 +176,15 @@ namespace StarterAssets
 			}
 		}
 
+		public void HabilitarCorrer()
+		{
+			puedeCorrer = true;
+		}
+
 		private void Move()
 		{
 			// set target speed based on move speed, sprint speed and if sprint is pressed
-			float targetSpeed = _input.sprint ? SprintSpeed : MoveSpeed;
+			float targetSpeed = (puedeCorrer && _input.sprint) ? SprintSpeed : MoveSpeed;
 
 			// a simplistic acceleration and deceleration designed to be easy to remove, replace, or iterate upon
 
